@@ -1,12 +1,12 @@
 'use strict';
-const base=self.registration.scope,cacheName='offline-'+new URL(base).pathname+'a27708ff6088d28230';
-const files=['./','icon-192.png','icon-512.png','maskable.png','manifest.webmanifest','v-e7e932e0d97632f7536470fe.bin'];
+const base=self.registration.scope,cacheName='offline-'+new URL(base).pathname+'7f14bc67da1e14ec16';
+const files=['./','icon-192.png','icon-512.png','maskable.png','manifest.webmanifest','v-2b6c52aa2b63ca76d53018c4.bin'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const box=await caches.open(cacheName);
  for(const f of files){
   const rq=new URL(f,base),res=await fetch(rq,{cache:'reload',credentials:'omit'});
   if(!res.ok||res.redirected)throw Error('Incomplete');
-  if(f==='./'&&!(await res.clone().text()).includes('v-e7e932e0d97632f7536470fe.bin'))throw Error('Version mismatch');
+  if(f==='./'&&!(await res.clone().text()).includes('v-2b6c52aa2b63ca76d53018c4.bin'))throw Error('Version mismatch');
   await box.put(rq,res)
  }
  await self.skipWaiting();
@@ -15,7 +15,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET'||!req.url.startsWith(base))return;
- const path=req.url.slice(base.length).split('?')[0];
+ const path=req.url.slice(base.length).split(/[?#]/,1)[0];
  if(!['','index.html','icon-192.png','icon-512.png','maskable.png','manifest.webmanifest'].includes(path)&&!/^v-[\da-f]{24}\.bin$/.test(path))return;
  event.respondWith((async()=>{
   const box=await caches.open(cacheName);

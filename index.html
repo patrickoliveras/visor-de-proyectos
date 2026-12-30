@@ -5,9 +5,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#193e37">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; script-src 'self' 'nonce-GflC/jgZ7cQ0kgJOx3vtILU2'; style-src 'unsafe-inline'; manifest-src 'self'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; script-src 'self' 'nonce-TaMpk4Gu/XOuAsTIkJfpxfjr'; style-src 'unsafe-inline'; manifest-src 'self'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Visor de proyectos</title>
-<script nonce="GflC/jgZ7cQ0kgJOx3vtILU2">
+<script nonce="TaMpk4Gu/XOuAsTIkJfpxfjr">
 const openView=(()=>{let k=location.hash.slice(1);if(!/^[A-Za-z0-9_-]{43}$/.test(k))k='';if(k){history.replaceState(null,'',location.pathname)}return ()=>{const v=k;k=null;return v}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,9 +35,9 @@ html,body{margin:0;color:#193e37;background:#f8f6f0;font-family:"Avenir Next",Ar
 <form hidden id="enter"><label for="paste">Enlace de acceso o clave</label><input autocomplete="off" autocapitalize="off" autocorrect="off" type="password" id="paste" required spellcheck="false"><button>Abrir proyecto</button></form>
 <noscript>Activa JavaScript para abrir el proyecto.</noscript>
 </section></div>
-<script nonce="GflC/jgZ7cQ0kgJOx3vtILU2">(()=>{
+<script nonce="TaMpk4Gu/XOuAsTIkJfpxfjr">(()=>{
 'use strict';
-const root=new URL('./',location.href), release='a27708ff6088d28230',payload='v-e7e932e0d97632f7536470fe.bin';
+const root=new URL('./',location.href), release='7f14bc67da1e14ec16',payload='v-2b6c52aa2b63ca76d53018c4.bin';
 if(window.self!==window.top){document.body.replaceChildren();return}
 const $=id=>document.getElementById(id),status=t=>$('state').textContent=t;
 let currentKey=null,installer,db,version,saved=false,service,offlineReady;
@@ -68,11 +68,30 @@ window.addEventListener('hashchange',()=>{if(/^#[\w-]{43}$/.test(location.hash))
 const scopePrefix='offline-'+root.pathname;
 const shellCache=scopePrefix+release;
 const bus=window.BroadcastChannel?new BroadcastChannel(dbname):null;
-if(bus)bus.onmessage=e=>{if(e.data==='close'&&currentKey){currentKey=null;location.replace(root.href)}};
+function closeView(){
+ currentKey=null;
+ document.body.replaceChildren();
+ document.title='Visor de proyectos';
+ history.replaceState(null,'',root.href);
+ location.reload()
+}
+if(bus)bus.onmessage=e=>{if(e.data==='close'&&currentKey)closeView()};
 window.addEventListener('pageshow',e=>{if(e.persisted&&currentKey)location.reload()});
+const essential=['./','icon-192.png','icon-512.png','maskable.png','manifest.webmanifest'];
+async function ensureShell(){
+ const box=await caches.open(shellCache);
+ for(const tool of essential){
+   const url=new URL(tool,root);
+   if(await box.match(url))continue;
+   const res=await fetch(url,{cache:'reload',credentials:'omit',redirect:'error'});
+   if(!res.ok||(tool==='./'&&!(await res.clone().text()).includes(payload)))throw Error('missing');
+   await box.put(url,res)
+ }
+ await decrypt(payload,currentKey)
+}
 async function isComplete(files){
  const box=await caches.open(shellCache),urls=new Set((await box.keys()).map(r=>r.url));
- return ['./',payload,'icon-192.png','icon-512.png','maskable.png','manifest.webmanifest',...Object.values(files).map(f=>f.bin)].every(f=>urls.has(new URL(f,root).href))
+ return [...essential,payload,...Object.values(files).map(f=>f.bin)].every(f=>urls.has(new URL(f,root).href))
 }
 
 async function decrypt(file,key,cacheOnly=false){
@@ -177,10 +196,11 @@ async function display(project){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  $('installSite').hidden=!!installed;
  $('cacheSite').onclick=async()=>{
-  if(!navigator.onLine&&!saved)return tip('Conéctate una vez para guardar todos los archivos.');
+  if(!navigator.onLine)return tip('Conéctate una vez para guardar o reparar todos los archivos.');
   const btn=$('cacheSite');btn.disabled=true;
   try{
    const ok=await Promise.race([service,new Promise(r=>setTimeout(()=>r(false),12000))]);if(!ok)throw Error('sw');
+   await ensureShell();
    const records=Object.values(files);let n=0;
    for(const f of records){
     line('Guardando '+(++n)+' de '+records.length+' archivos…');await decrypt(f.bin,currentKey)
@@ -200,7 +220,7 @@ async function display(project){
  };
  $('removeKey').onclick=async()=>{
   try{await memory('forget')}catch{if(saved){tip('No se pudo borrar la clave. Elimina los datos de este sitio desde tu navegador.');return}}
-  currentKey=null;bus?.postMessage('close');Object.values(urls).forEach(u=>URL.revokeObjectURL(u));location.replace(root.href)
+  currentKey=null;bus?.postMessage('close');Object.values(urls).forEach(u=>URL.revokeObjectURL(u));closeView()
  };
  if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
  for(const source of code){const script=document.createElement('script');script.nonce=nonce;script.textContent=source;document.body.appendChild(script);script.remove()}
