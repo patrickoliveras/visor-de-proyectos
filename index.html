@@ -5,9 +5,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#193e37">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; script-src 'self' 'nonce-p1mdIQ9oGv4XXsmBcQasONUv'; style-src 'unsafe-inline'; manifest-src 'self'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; script-src 'self' 'nonce-tZeIMoonWqCkprUzPcDIZW3d'; style-src 'unsafe-inline'; manifest-src 'self'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Visor de proyectos</title>
-<script nonce="p1mdIQ9oGv4XXsmBcQasONUv">
+<script nonce="tZeIMoonWqCkprUzPcDIZW3d">
 const openView=(()=>{let k=location.hash.slice(1);if(!/^[A-Za-z0-9_-]{43}$/.test(k))k='';if(k){history.replaceState(null,'',location.pathname)}return ()=>{const v=k;k=null;return v}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,22 @@ html,body{margin:0;color:#193e37;background:#f8f6f0;font-family:"Avenir Next",Ar
 #locker button{background:#193e37;border:0;color:white;padding:14px 16px;border-radius:10px;font-weight:600;font-size:15px;width:100%;cursor:pointer}
 #locker input{border:1px solid #b2c1b9;padding:13px;width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;margin:12px 0}
 #locker label{font-weight:600;font-size:13px}
-#stash{background:#e9efe6;padding:9px max(14px,calc((100% - 1168px)/2));font-size:13px;color:#193e37;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;line-height:1.5;border-bottom:1px solid #ccdacf}#stash span{flex:1 1 300px}#stash button{font-size:12px;padding:8px 13px}#stash small{width:100%}#stash #removeKey{border:0;background:transparent;text-decoration:underline;color:inherit}
+#stash{position:relative;font-size:14px}
+#stash summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #cad9cb;border-radius:9px;padding:7px 10px;color:#193e37;background:#eaf1e7;min-height:39px;font-size:13px;white-space:nowrap}
+#stash summary::-webkit-details-marker{display:none}
+#stash summary:focus-visible{outline:3px solid #d0815b;outline-offset:3px}
+#stash[open] summary,#stash summary:hover{background:#dde8da}
+#stash[data-state=update] summary,#stash[data-state=repair] summary{background:#fcf0dc;color:#863417;border-color:#ddbb99}
+#stash[open] summary svg:last-child{transform:rotate(180deg)}
+#appTools{position:absolute;right:0;top:calc(100% + 7px);background:#fffef9;border:1px solid #d4ddcf;padding:17px 18px;max-height:calc(100dvh - 72px);overflow:auto;z-index:40;width:min(352px,100vw - 28px);border-radius:14px;box-shadow:0 12px 50px #14382b26;display:flex;gap:11px 8px;flex-wrap:wrap;align-items:center}
+#appTools b{font-size:16px}
+#appTools button{font-size:13px;padding:11px 13px;min-height:42px}
+#appTools #cacheSite{background:#193e37;border-color:#193e37;color:white;flex:1}
+#appTools #installSite{background:#eef2e9;color:#193e37;border-color:#c5d4c9}
+#appTools #removeKey{padding:7px 2px;min-height:34px;color:#884328;border:none;text-decoration:underline;text-underline-offset:3px}
+#appTools #offlineText,#appTools small{width:100%;font-size:13px;line-height:1.45;color:#445e55}
+@media(max-width:720px){#stash summary{font-size:12px;padding:7px 8px;gap:4px;min-height:37px}#stash:is([data-state=update],[data-state=repair]) summary svg:first-child{display:none}}
+@media(max-width:389px){#stash summary{padding:6px 7px;font-size:11.5px}#stash summary svg:first-child{display:none}}
 @media print{#stash,#locker{display:none!important}}
 </style>
 </head>
@@ -35,9 +50,9 @@ html,body{margin:0;color:#193e37;background:#f8f6f0;font-family:"Avenir Next",Ar
 <form hidden id="enter"><label for="paste">Enlace de acceso o clave</label><input autocomplete="off" autocapitalize="off" autocorrect="off" type="password" id="paste" required spellcheck="false"><button>Abrir proyecto</button></form>
 <noscript>Activa JavaScript para abrir el proyecto.</noscript>
 </section></div>
-<script nonce="p1mdIQ9oGv4XXsmBcQasONUv">(()=>{
+<script nonce="tZeIMoonWqCkprUzPcDIZW3d">(()=>{
 'use strict';
-const root=new URL('./',location.href), release='8cfee9885979949515',payload='v-07de7949a716da6173afd7f3.bin';
+const root=new URL('./',location.href), release='94c3311aa330ae9542',payload='v-537ac284d0a78f5f72f6ba5e.bin';
 if(window.self!==window.top){document.body.replaceChildren();return}
 const $=id=>document.getElementById(id),status=t=>$('state').textContent=t;
 let currentKey=null,installer,db,version,saved=false,service,offlineReady;
@@ -154,8 +169,18 @@ async function display(project){
   if(!urls[name])urls[name]=URL.createObjectURL(new Blob([await decrypt(f.bin,currentKey)],{type:f.mime}));
   return urls[name]
  };
- const panel=document.createElement('div');panel.id='stash';
- panel.innerHTML='<span id="offlineText" role="status">Al guardar, cualquiera con acceso a este navegador podrá abrir el proyecto sin clave.</span><button id="cacheSite">Guardar sin conexión</button><button class="solid" id="installSite">Instalar</button><button id="removeKey">Bloquear</button><small id="appNotice" hidden></small>';
+ const panel=document.createElement('details');panel.id='stash';
+ panel.innerHTML='<summary aria-label="App, acceso y uso sin conexión"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span id="appLabel">App</span><svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true"><path d="m1 2 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><div id="appTools"><b>Acceso y uso sin conexión</b><span id="offlineText" role="status">Al guardar, cualquiera con acceso a este navegador podrá abrir el proyecto sin clave.</span><button id="cacheSite">Guardar sin conexión</button><button class="solid" id="installSite">Instalar</button><button id="removeKey">Bloquear</button><small id="appNotice" hidden></small></div>';
+ const dismiss=e=>{if(panel.open&&!panel.contains(e.target))panel.open=false};
+ document.addEventListener('click',dismiss);
+ document.addEventListener('focusin',dismiss);
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.open){panel.open=false;panel.querySelector('summary').focus();e.preventDefault()}});
+ const label=panel.querySelector('#appLabel');
+ function deviceLabel(state){
+  panel.dataset.state=state;
+  label.textContent=state==='update'?'Actualizar':state==='repair'?'Reparar':'App';
+  panel.querySelector('summary').setAttribute('aria-label',label.textContent+' · Instalar, guardar sin conexión y bloquear');
+ }
  function tip(t){$('appNotice').hidden=false;$('appNotice').textContent=t}
  function line(t){$('offlineText').textContent=t}
  for(const a of tree.querySelectorAll('a[href^="archivos/"]')){
@@ -186,8 +211,11 @@ async function display(project){
   video.addEventListener('click',()=>{if(!video.src)play()});btn.onclick=play;
  }
  const style=document.createElement('style');style.textContent=tree.querySelector('style').textContent;document.head.appendChild(style);
- document.title=tree.title;document.body.replaceChildren(panel,...Array.from(tree.body.childNodes));
+ document.title=tree.title;
+ (tree.getElementById('appSlot')||tree.body).appendChild(panel);
+ document.body.replaceChildren(...Array.from(tree.body.childNodes));
  let complete=await isComplete(files).catch(()=>false);
+ deviceLabel(!saved?'new':version!==release?'update':complete?'saved':'repair');
  if(saved&&version===release&&complete){line('Guardado en este dispositivo.');$('cacheSite').hidden=true}
  else if(saved){
   line(version===release?'Faltan archivos para usarlo sin conexión.':'Guarda la actualización para usarla sin conexión.');
@@ -207,7 +235,7 @@ async function display(project){
    }
    complete=await isComplete(files);if(!complete)throw Error('incomplete');
    await memory('save',{key:currentKey,version:release});saved=true;version=release;
-   line('Listo para usar sin conexión.');btn.hidden=true;
+   line('Listo para usar sin conexión.');deviceLabel('saved');btn.hidden=true;
    tip('En este dispositivo se podrá abrir sin clave. Bloquear borra el acceso guardado. Las descargas quedan aparte. Conserva tu enlace privado.');
    navigator.storage?.persist?.().catch(()=>{});
    for(const k of await caches.keys())if(k.startsWith(scopePrefix)&&k!==shellCache)await caches.delete(k);
