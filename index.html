@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es-MX"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#193e37">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; worker-src 'self'; script-src 'self' 'nonce-GflC/jgZ7cQ0kgJOx3vtILU2'; style-src 'unsafe-inline'; manifest-src 'self'; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Visor de proyectos</title>
+<script nonce="GflC/jgZ7cQ0kgJOx3vtILU2">
+const openView=(()=>{let k=location.hash.slice(1);if(!/^[A-Za-z0-9_-]{43}$/.test(k))k='';if(k){history.replaceState(null,'',location.pathname)}return ()=>{const v=k;k=null;return v}})();
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+html,body{margin:0;color:#193e37;background:#f8f6f0;font-family:"Avenir Next",Arial,sans-serif}
+#locker{display:grid;place-items:center;min-height:100svh;padding:22px;box-sizing:border-box}
+#locker section{max-width:370px;padding:33px;background:#fffef9;border-radius:20px;border:1px solid #d8ded4}
+#locker svg{color:#a34624;width:46px}#locker h1{font:35px/1.1 Georgia,serif;margin:19px 0 12px;letter-spacing:-1px}
+#locker p{font-size:15px;line-height:1.55;color:#526960}
+#locker button{background:#193e37;border:0;color:white;padding:14px 16px;border-radius:10px;font-weight:600;font-size:15px;width:100%;cursor:pointer}
+#locker input{border:1px solid #b2c1b9;padding:13px;width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;margin:12px 0}
+#locker label{font-weight:600;font-size:13px}
+#stash{background:#e9efe6;padding:9px max(14px,calc((100% - 1168px)/2));font-size:13px;color:#193e37;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;line-height:1.5;border-bottom:1px solid #ccdacf}#stash span{flex:1 1 300px}#stash button{font-size:12px;padding:8px 13px}#stash small{width:100%}#stash #removeKey{border:0;background:transparent;text-decoration:underline;color:inherit}
+@media print{#stash,#locker{display:none!important}}
+</style>
+</head>
+<body>
+<div id="locker">
+<section>
+<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="19" width="32" height="25" rx="6"/><path d="M14 19v-6a10 10 0 1 1 20 0v6M24 31v5"/><circle cx="24" cy="29" r="2.5"/></svg>
+<h1>Proyecto privado</h1>
+<p id="state" role="status">Abriendo el proyecto en este dispositivo…</p>
+<form hidden id="enter"><label for="paste">Enlace de acceso o clave</label><input autocomplete="off" autocapitalize="off" autocorrect="off" type="password" id="paste" required spellcheck="false"><button>Abrir proyecto</button></form>
+<noscript>Activa JavaScript para abrir el proyecto.</noscript>
+</section></div>
+<script nonce="GflC/jgZ7cQ0kgJOx3vtILU2">(()=>{
+'use strict';
+const root=new URL('./',location.href), release='a27708ff6088d28230',payload='v-e7e932e0d97632f7536470fe.bin';
+if(window.self!==window.top){document.body.replaceChildren();return}
+const $=id=>document.getElementById(id),status=t=>$('state').textContent=t;
+let currentKey=null,installer,db,version,saved=false,service,offlineReady;
+window.viewerLocked=true;
+const nonce=document.currentScript.nonce;
+const ready=async()=>{
+ if(!('serviceWorker'in navigator))return false;
+ await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+ return !!(await navigator.serviceWorker.ready)
+};
+service=ready().catch(()=>false);
+const dbname='access-'+root.pathname;
+async function memory(type,key){
+ if(!db)db=await new Promise((resolve,reject)=>{
+   const x=indexedDB.open(dbname,1);
+   x.onupgradeneeded=()=>x.result.createObjectStore('device');
+   x.onsuccess=()=>resolve(x.result);x.onerror=()=>reject(x.error)
+ });
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('device',type==='read'?'readonly':'readwrite'),store=tx.objectStore('device');
+   const req=type==='read'?store.get('k'):type==='save'?store.put(key,'k'):store.delete('k');
+   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)
+ })
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;if($('installSite'))$('installSite').hidden=false});
+window.addEventListener('appinstalled',()=>{if($('installSite'))$('installSite').hidden=true});
+window.addEventListener('hashchange',()=>{if(/^#[\w-]{43}$/.test(location.hash))location.reload()});
+const scopePrefix='offline-'+root.pathname;
+const shellCache=scopePrefix+release;
+const bus=window.BroadcastChannel?new BroadcastChannel(dbname):null;
+if(bus)bus.onmessage=e=>{if(e.data==='close'&&currentKey){currentKey=null;location.replace(root.href)}};
+window.addEventListener('pageshow',e=>{if(e.persisted&&currentKey)location.reload()});
+async function isComplete(files){
+ const box=await caches.open(shellCache),urls=new Set((await box.keys()).map(r=>r.url));
+ return ['./',payload,'icon-192.png','icon-512.png','maskable.png','manifest.webmanifest',...Object.values(files).map(f=>f.bin)].every(f=>urls.has(new URL(f,root).href))
+}
+
+async function decrypt(file,key,cacheOnly=false){
+ if(!/^v-[a-f0-9]{24}\.bin$/.test(file))throw Error('name');
+ const url=new URL(file,root),box=await caches.open(shellCache).catch(()=>null);
+ let res=box&&await box.match(url);
+ if(!res&&box&&!cacheOnly){
+  for(const old of await caches.keys()){
+   if(!old.startsWith(scopePrefix)||old===shellCache)continue;
+   res=await (await caches.open(old)).match(url);
+   if(res)break;
+  }
+ }
+ if(!res){
+  if(cacheOnly)throw Error('cache');
+  res=await fetch(url,{cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
+  if(!res.ok)throw Error('network')
+ }
+ const data=new Uint8Array(await res.arrayBuffer());
+ const v=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:new TextEncoder().encode(file)},key,data.subarray(12));
+ if(box&&!cacheOnly&&!await box.match(url))await box.put(url,new Response(data)).catch(()=>{});
+ return v
+}
+function promptFor(text){status(text);$('enter').hidden=false}
+async function access(secret){
+ if(!window.isSecureContext||!window.crypto?.subtle||!window.caches){promptFor('Abre el enlace seguro en Chrome o Safari en modo normal.');return}
+ let key;
+ try{
+  if(secret){
+   if(!/^[A-Za-z0-9_-]{43}$/.test(secret))throw Error('input');
+   key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt']);
+  }else{
+   const device=await memory('read').catch(()=>null);
+   key=device?.key;saved=!!key;version=device?.version;
+  }
+  if(!key)return promptFor('Abre el enlace privado que recibiste o pégalo aquí. La clave se usa sólo en tu dispositivo.');
+  status('Abriendo el proyecto…');$('enter').hidden=true;
+  const data=await decrypt(payload,key);
+  const project=JSON.parse(new TextDecoder().decode(data));
+  if(secret){
+   const device=await memory('read').catch(()=>null);
+   if(device?.key){
+    try{await decrypt(payload,device.key,true);saved=true;version=device.version}catch{}
+   }
+  }
+  currentKey=key;
+  await display(project);
+ }catch(e){
+  if($('enter'))promptFor(e.name==='OperationError'||e.message==='input'?'El acceso no coincide. Revisa el enlace completo.':'No se pudo abrir el proyecto. Comprueba la conexión y vuelve a intentarlo.');
+ }
+}
+$('enter').addEventListener('submit',e=>{e.preventDefault();const v=$('paste').value.trim().split('#').at(-1);$('paste').value='';access(v)});
+async function display(project){
+ const tree=new DOMParser().parseFromString(project.html,'text/html');
+ const code=Array.from(tree.querySelectorAll('script')).map(x=>x.textContent);
+ tree.querySelectorAll('script').forEach(x=>x.remove());
+ const files=project.files,urls={},localFile=async(name)=>{
+  if(!files[name])throw Error('missing');
+  const f=files[name];
+  if(!urls[name])urls[name]=URL.createObjectURL(new Blob([await decrypt(f.bin,currentKey)],{type:f.mime}));
+  return urls[name]
+ };
+ const panel=document.createElement('div');panel.id='stash';
+ panel.innerHTML='<span id="offlineText" role="status">Al guardar, cualquiera con acceso a este navegador podrá abrir el proyecto sin clave.</span><button id="cacheSite">Guardar sin conexión</button><button class="solid" id="installSite">Instalar</button><button id="removeKey">Bloquear</button><small id="appNotice" hidden></small>';
+ function tip(t){$('appNotice').hidden=false;$('appNotice').textContent=t}
+ function line(t){$('offlineText').textContent=t}
+ for(const a of tree.querySelectorAll('a[href^="archivos/"]')){
+  const name=a.getAttribute('href');a.removeAttribute('href');
+  if(!files[name]){a.hidden=true;continue}
+  a.href='#';a.removeAttribute('download');a.tabIndex=0;
+  a.addEventListener('click',async e=>{
+   e.preventDefault();const f=files[name];
+   try{
+    const blob=await localFile(name),l=document.createElement('a');
+    l.href=blob;l.download=name.split('/').at(-1);document.body.appendChild(l);l.click();l.remove();
+   }catch{tip('No se pudo abrir el archivo. Comprueba la conexión.')}
+  });
+ }
+ for(const video of tree.querySelectorAll('video[data-filepath]')){
+  const file=video.dataset.filepath;
+  if(!files[file]){video.hidden=true;continue}
+  if(files[video.dataset.cover])localFile(video.dataset.cover).then(url=>video.poster=url).catch(()=>{});
+  for(const track of video.querySelectorAll('track[data-path]'))if(files[track.dataset.path])localFile(track.dataset.path).then(url=>track.src=url).catch(()=>{});
+  const btn=video.parentElement.querySelector('button[data-play]');
+  video.removeAttribute('controls');btn.hidden=false;
+  const play=async()=>{
+   try{
+    btn.textContent='Cargando…';video.src=await localFile(file);video.controls=true;btn.hidden=true;
+    video.play().catch(()=>{})
+   }catch{btn.textContent='Volver a intentar'}
+  };
+  video.addEventListener('click',()=>{if(!video.src)play()});btn.onclick=play;
+ }
+ const style=document.createElement('style');style.textContent=tree.querySelector('style').textContent;document.head.appendChild(style);
+ document.title=tree.title;document.body.replaceChildren(panel,...Array.from(tree.body.childNodes));
+ let complete=await isComplete(files).catch(()=>false);
+ if(saved&&version===release&&complete){line('Guardado en este dispositivo.');$('cacheSite').hidden=true}
+ else if(saved){
+  line(version===release?'Faltan archivos para usarlo sin conexión.':'Guarda la actualización para usarla sin conexión.');
+  $('cacheSite').textContent=version===release?'Reparar sin conexión':'Actualizar copia';
+ }
+ const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ $('installSite').hidden=!!installed;
+ $('cacheSite').onclick=async()=>{
+  if(!navigator.onLine&&!saved)return tip('Conéctate una vez para guardar todos los archivos.');
+  const btn=$('cacheSite');btn.disabled=true;
+  try{
+   const ok=await Promise.race([service,new Promise(r=>setTimeout(()=>r(false),12000))]);if(!ok)throw Error('sw');
+   const records=Object.values(files);let n=0;
+   for(const f of records){
+    line('Guardando '+(++n)+' de '+records.length+' archivos…');await decrypt(f.bin,currentKey)
+   }
+   complete=await isComplete(files);if(!complete)throw Error('incomplete');
+   await memory('save',{key:currentKey,version:release});saved=true;version=release;
+   line('Listo para usar sin conexión.');btn.hidden=true;
+   tip('En este dispositivo se podrá abrir sin clave. Bloquear borra el acceso guardado. Las descargas quedan aparte. Conserva tu enlace privado.');
+   navigator.storage?.persist?.().catch(()=>{});
+   for(const k of await caches.keys())if(k.startsWith(scopePrefix)&&k!==shellCache)await caches.delete(k);
+  }catch{line('Faltan archivos. Revisa la conexión y el espacio disponible.');btn.disabled=false}
+ };
+ $('installSite').onclick=async()=>{
+  if(!saved||version!==release||!complete){tip('Pulsa Guardar sin conexión en este dispositivo y luego Instalar.');return}
+  if(installer){const prompt=installer;installer=null;await prompt.prompt();return}
+  tip('En Chrome para Android abre ⋮, elige Agregar a la pantalla principal y luego Instalar. En iPhone, usa Compartir y Agregar a inicio.');
+ };
+ $('removeKey').onclick=async()=>{
+  try{await memory('forget')}catch{if(saved){tip('No se pudo borrar la clave. Elimina los datos de este sitio desde tu navegador.');return}}
+  currentKey=null;bus?.postMessage('close');Object.values(urls).forEach(u=>URL.revokeObjectURL(u));location.replace(root.href)
+ };
+ if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+ for(const source of code){const script=document.createElement('script');script.nonce=nonce;script.textContent=source;document.body.appendChild(script);script.remove()}
+}
+access(openView())
+})();
+</script>
+</body></html>
